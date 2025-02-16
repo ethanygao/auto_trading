@@ -7,6 +7,7 @@ import os
 import sys
 import _thread
 import time
+import json
 import wfinance.finance as wf
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
@@ -175,6 +176,12 @@ def update(interval):
 
     # 回写历史数据
     wf.wfinance.write_back_last_data(new_data, data)
+
+    #################################################################
+    str = new_data.iloc[-1].to_json()
+    s_recovered = pd.read_json(str, typ='series')
+    print(f'\n\n {str}\n {s_recovered}')
+    #################################################################
 
     # 输出关键日志
     if (np.isnan(final_buy_singal) == False) or (np.isnan(final_sell_singal) == False):
