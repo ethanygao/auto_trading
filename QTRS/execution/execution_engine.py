@@ -12,19 +12,20 @@ class ExecutionEngine:
         }
 
     def execute_order(self, symbol, signal, broker='simulate'):
-        return self.brokers[broker](signal)
+        return self.brokers[broker](symbol, signal)
     
-    def _simulate_order(self, signal):
+    def _simulate_order(self, symbol, signal):
         #print(f"Simulated order:\n {signal}")
         order = signal
+        time = signal.loc[signal.index[-1], 'time']
         side = signal.loc[signal.index[-1], 'side']
         price = signal.loc[signal.index[-1], 'price']
         qty = signal.loc[signal.index[-1], 'qty']
         if  (side > 0) & (qty > 0):
-            print(f'[Action: order to buy]{datetime.now()} qty={qty}, price={price}')
+            print(f'[Action: order to buy]{time} symbol={symbol} qty={qty}, price={price}')
             return 1
         elif (side < 0) & (qty > 0) :
-            print(f'[Action: order to sell] {datetime.now()} qty={qty}, price={price}')
+            print(f'[Action: order to sell] {time} symbol={symbol} qty={qty}, price={price}')
             return 0
         return None
     

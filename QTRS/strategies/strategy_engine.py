@@ -11,7 +11,7 @@ class StrategyEngine:
         # 如双均线交叉策略, RSI策略, MACD策略, 多头排列回踩策略等
         self.strategies = {
             'MA_Crossover_5_10_buy': {'func':self._ma_crossover_5_10_buy, 'weight': 0.5},
-            #'MA_Crossover_10_20_buy': {'func':self._ma_crossover_10_20_buy, 'weight': 0.2},
+            'MA_Crossover_10_20_buy': {'func':self._ma_crossover_10_20_buy, 'weight': 0.2},
             #'MA_Crossover_5_10_sell': {'func':self._ma_crossover_5_10_sell, 'weight': 0.3},
             'MA_Crossover_10_20_sell': {'func':self._ma_crossover_10_20_sell, 'weight': 0.5},
             #'RL_Strategy': self._rl_policy

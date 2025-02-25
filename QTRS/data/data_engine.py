@@ -15,8 +15,8 @@ class DataEngine:
 
     def prefetch_data(self, symbol, source='simulate'):
         if source == 'simulate':
-            #period = '5y'
-            period = 'max'
+            period = '5y'
+            #period = 'max'
             interval = '1d'
             cache_path = 'cache'
 
