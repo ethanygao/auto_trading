@@ -15,8 +15,8 @@ class DataEngine:
 
     def prefetch_data(self, symbol, source='simulate'):
         if source == 'simulate':
-            period = '5y'
-            #period = 'max'
+            #period = '5y'
+            period = 'max'
             interval = '1d'
             cache_path = 'cache'
 
@@ -24,6 +24,7 @@ class DataEngine:
                 cache_history_file_name = f"{symbol}_{period}_{interval}_{dt.date.today()}_data.csv"
                 cache_history_full_path = f'{cache_path}/{cache_history_file_name}'
                 if(os.path.exists(cache_history_full_path)):
+                    # 从缓存文件读取数据
                     self.simulate_data[symbol] = pd.read_csv(cache_history_full_path)
                     print(f'fetch data for {symbol} from cache {cache_history_full_path}')
                 else:
@@ -34,6 +35,9 @@ class DataEngine:
                         print(f'fetch data for {symbol} from futu')
                     else:
                         print(f'fetch data for {symbol} from yfinance')
+            # 创建模拟数据生成器
+            if self.simulate_generator.get(symbol) is None:
+                self.simulate_generator[symbol] = self._simulate_generator(self.simulate_data[symbol])
 
     def fetch_data(self, symbol, source='simulate'):
         data = None
@@ -60,17 +64,17 @@ class DataEngine:
         return data
 
     def _fetch_simulate(self, symbol):
-        if self.simulate_generator.get(symbol) is None:
-            self.simulate_generator[symbol] = self._simulate_generator(self.simulate_data[symbol])
         try:
             return next(self.simulate_generator[symbol])
         except StopIteration:
             return None
 
     def _simulate_generator(self, data):
-        for i in range(len(data) - 10):
+        data_len = len(data)
+        for i in range(data_len - 10):
+            # 返回部分数据的拷贝
             yield data.iloc[0:i + 10].copy()
-
+ 
 
     def _fetch_yfinance(self, symbol):
         import yfinance as yf

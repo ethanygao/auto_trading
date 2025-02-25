@@ -30,11 +30,12 @@ class QuantTradingSystem:
         #self.symbol_list = ['AAPL', 'MSFT', 'GOOGL']  # 交易标的列表
         #self.symbol_list = ['AAPL']  # 交易标的列表
         self.symbol_list = ['NVDA']  # 交易标的列表
-        self.lot_size_list = [100000]
+        self.lot_size_list = [1]
 
         assert len(self.symbol_list) == len(self.lot_size_list), 'symbol_list and lot_size_list must have the same length'
 
     def run(self):
+        # 获取历史数据
         for symbol in self.symbol_list:
             self.data_engine.prefetch_data(symbol)
 
@@ -42,14 +43,11 @@ class QuantTradingSystem:
         finish_markers = [False] * len(self.symbol_list)
         finish_num = 0
         while True:
-            # 检查是否所有标的都已完成计算
-            if finish_num == symbol_num:
-                break
             # 遍历并处理所有标的
             for index, (symbol, lot_size) in enumerate(zip(self.symbol_list, self.lot_size_list)):
                 if finish_markers[index] == 1:
                     continue
-                # 1. 数据获取
+                # 1. 获取实时数据
                 data = self.data_engine.fetch_data(symbol=symbol)
                 if (data is None) or (len(data) == 0):
                     finish_markers[index] = 1
@@ -57,6 +55,7 @@ class QuantTradingSystem:
                     continue
                 # 2. 策略执行
                 signals = self.strategy_engine.run_parallel(data)
+                #signals = self.strategy_engine.run(data)
                 # 3. 风险管理
                 self.risk_manager.dynamic_stoploss(signals)
                 # 4. 资金分配
@@ -67,18 +66,27 @@ class QuantTradingSystem:
                 self.monitor.check_rules(symbol, orders)
                 # 7. 监控和报告
                 self.monitor.report(symbol, orders)
+            
+            # 检查是否所有标的都已完成计算
+            if finish_num == symbol_num:
+                break
 
 
 
 
 if __name__ == "__main__":
-    # 创建交易系统实例
-    trading_system = QuantTradingSystem(100000)
-    # 启动交易系统
 
     ############### 性能分析 ################
+    """
     # 创建 LineProfiler 对象
     lp = LineProfiler()
+    lp_wrapper = None
+
+    # 创建交易系统实例
+    trading_system = QuantTradingSystem(100000)
+
+    # 启动交易系统
+    #trading_system.run()
 
     # 添加要分析的函数
     lp_wrapper = lp(trading_system.run)
@@ -88,8 +96,13 @@ if __name__ == "__main__":
 
     # 打印分析结果
     lp.print_stats()
-
+    """
     ############### 运行 ################
-
-    #trading_system.run()
+    #"""
+    # 创建交易系统实例
+    trading_system = QuantTradingSystem(100000)
+    # 启动交易系统
+    trading_system.run()
+    #"""
+    
 

@@ -16,19 +16,20 @@ class PortfolioManager:
             # 买入信号
             if self.current_capital >= price * lot_size:
                 # 买一手
-                qty = lot_size
+                qty = int(self.current_capital/price/lot_size) * lot_size
                 signals.loc[signals.index[-1], 'qty'] =  qty
                 self.current_capital -= price * qty
                 if self.positions.get(symbol) is None:
                     self.positions[symbol] = qty
                 else:
                     self.positions[symbol] += qty
-                print(f'AAAAAAAAAAAAA {self.current_capital}')
+                print(f'AAAAAAAAAAAAA {self.current_capital + self.positions[symbol] * price}')
         elif side < 0:
-            # 卖出信号
-            qty = lot_size
-            signals.loc[signals.index[-1], 'qty'] = lot_size
-            self.current_capital += price * qty
-            assert not (self.positions.get(symbol) is None), 'positions is mismatch'
-            self.positions[symbol] -= qty
-            print(f'AAAAAAAAAAAAA {self.current_capital}')
+            if (self.positions.get(symbol) is not None) and self.positions[symbol] > 0:
+                # 卖出信号
+                qty = self.positions[symbol]
+                signals.loc[signals.index[-1], 'qty'] = qty
+                self.current_capital += price * qty
+                assert not (self.positions.get(symbol) is None), 'positions is mismatch'
+                self.positions[symbol] -= qty
+                print(f'SSSSSSSSSSSSSSSSS {self.current_capital + self.positions[symbol] * price}')
