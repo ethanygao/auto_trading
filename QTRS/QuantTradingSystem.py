@@ -18,6 +18,18 @@ todo:
 # 架构核心模块
 class QuantTradingSystem:
     def __init__(self, inital_capital):
+        self.init_capital = inital_capital  # 初始资金
+        self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'GOOGL']  # 交易标的列表
+        #self.symbol_list = ['AAPL']  # 交易标的列表
+        #self.symbol_list = ['NVDA']  # 交易标的列表
+        self.init_positions = [0, 0, 0, 0]  # 初始持仓
+        self.lot_size_list = [1, 1, 1, 1]
+        self.symbol_earnings = [0] * len(self.symbol_list)  # 当前收益
+
+        self.capital = self.init_capital  # 当前资金
+        self.positions = self.init_positions  # 当前持仓
+        self.closes = [0] * len(self.symbol_list)  # 当前收盘价
+
         self.data_engine = de.DataEngine()  # 数据引擎
         self.strategy_engine = se.StrategyEngine() #策略引擎
         self.execution_engine = ee.ExecutionEngine()   #执行引擎
@@ -25,15 +37,9 @@ class QuantTradingSystem:
         self.portfolio = pm.PortfolioManager() #资金组合管理
         self.backtester = bt.Backtester()  #回测模块
         self.monitor = cm.ComplianceMonitor()  #合规监控
-        self.symbol_list = ['AAPL', 'MSFT', 'GOOGL']  # 交易标的列表
-        #self.symbol_list = ['AAPL']  # 交易标的列表
-        #self.symbol_list = ['NVDA']  # 交易标的列表
-        self.lot_size_list = [1, 1, 1]
-        self.positions = [0, 0, 0]  # 当前持仓
-        self.init_capital = inital_capital  # 初始资金
-        self.current_capital = self.init_capital  # 当前资金
 
         assert len(self.symbol_list) == len(self.lot_size_list), 'symbol_list and lot_size_list must have the same length'
+        assert len(self.symbol_list) == len(self.init_positions), 'symbol_list and lot_size_list must have the same length'
 
     def run(self):
         # 获取历史数据
@@ -45,41 +51,55 @@ class QuantTradingSystem:
         finish_num = 0
         while True:
             # 遍历并处理所有标的
+            signals = []
             for index, (symbol, lot_size) in enumerate(zip(self.symbol_list, self.lot_size_list)):
                 if finish_markers[index] == 1:
+                    signals.append(None)
                     continue
                 # 1. 获取实时数据
                 data = self.data_engine.fetch_data(symbol=symbol)
-                position = self.positions[index]
-                capital = self.current_capital
                 if (data is None) or (len(data) == 0):
                     finish_markers[index] = 1
                     finish_num += 1
+                    signals.append(None)
                     continue
+                # 更新最新价格
+                self.closes[index] = data.loc[data.index[-1], 'close']
                 # 2. 策略执行
-                signals = self.strategy_engine.run_parallel(data)
-                #signals = self.strategy_engine.run(data)
-                # 3. 风险管理
-                self.risk_manager.dynamic_stoploss(signals)
-                # 4. 资金分配
-                new_position, new_capital = self.portfolio.allocate_capital(symbol, position, capital, signals, lot_size)
-                # 5. 执行交易
-                orders =self.execution_engine.execute_order(symbol, signals)
-                # 6. 合规检查
-                self.monitor.check_rules(symbol, orders)
-                # 7. 监控和报告
-                self.monitor.report(symbol, orders)
-                # 8. 更新持仓和资金
-                self.positions[index] = new_position
-                self.current_capital = new_capital
-
-            # 检查是否所有标的都已完成计算
+                current_signal = self.strategy_engine.run_parallel(data)
+                #signal = self.strategy_engine.run(data)
+                signals.append(current_signal)
             if finish_num == symbol_num:
-                #############
-                print(f'positions: {self.positions}')
-                print(f'capital: {self.current_capital}')
-                ##############
                 break
+            # 3. 风险管理
+            self.risk_manager.dynamic_stoploss(signals)
+            # 4. 资金分配
+            new_positions, new_capital = self.portfolio.allocate_capital(self.symbol_list, self.symbol_earnings, self.positions, self.capital, signals, self.lot_size_list)
+            # 5. 执行交易
+            orders =self.execution_engine.execute_order(self.symbol_list, signals)
+            # 6. 合规检查
+            self.monitor.check_rules(self.symbol_list, orders)
+            # 7. 监控和报告
+            self.monitor.report(self.symbol_list, orders)
+            # 8. 更新持仓和资金
+            self.positions = new_positions
+            self.capital = new_capital
+
+        # 检查是否所有标的都已完成计算
+        if finish_num == symbol_num:
+            #############
+            print(f'positions: {self.positions}')
+            print(f'closes: {self.closes}')
+            print(f'capital: {self.capital}')
+            # 总价值
+            total_value = self.capital
+            for position, close in zip(self.positions, self.closes):
+                total_value += position * close
+            print(f'total value: {total_value}')
+            # 总收益率
+            total_return = (total_value - self.init_capital) / self.init_capital * 100
+            print(f'total return : {total_return}%')
+            ##############
 
 
 
