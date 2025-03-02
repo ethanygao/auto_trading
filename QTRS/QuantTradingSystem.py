@@ -21,11 +21,10 @@ todo:
 class QuantTradingSystem:
     def __init__(self):
         #"""
-        self.init_capitals = [100000, 100000, 100000, 100000]  # 初始资金
-        #self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'GOOGL']  # 交易标的列表
-        self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'ASML']  # 交易标的列表
-        #self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'PDD']  # 交易标的列表
-        self.init_closes = [None, None, None, None] # 初始价格
+        self.init_capitals = [100000, 100000, 100000, 100000, 100000]  # 初始资金
+        self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'XIACY', 'TCEHY']  # 交易标的列表
+        #self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'PDD', 'ASML']  # 交易标的列表
+        self.init_closes = [None, None, None, None, None] # 初始价格
         #"""
 
         """
@@ -106,7 +105,7 @@ class QuantTradingSystem:
             earning_dt = pd.DataFrame({'symbol': self.symbol_list, 'init_capital':self.init_capitals, 'init_position':self.init_positions, 'init_close':self.init_closes, 'capital':self.capitals, 'position':self.positions, 'close':self.closes})
             earning_dt['init_value'] = earning_dt['init_capital'] + earning_dt['init_position'] * earning_dt['init_close']
             earning_dt['close_value'] = earning_dt['capital'] + earning_dt['position'] * earning_dt['close']
-            earning_dt['stock_rise(%)'] = (earning_dt['close'] - earning_dt['init_close'])/earning_dt['init_close']
+            earning_dt['stock_rise(%)'] = 100*(earning_dt['close'] - earning_dt['init_close'])/earning_dt['init_close']
             earning_dt['earning_rate(%)'] = 100*(earning_dt['close_value'] - earning_dt['init_value'])/earning_dt['init_value']
             print(earning_dt)
 

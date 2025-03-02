@@ -15,7 +15,7 @@ class ExecutionEngine:
         return self.brokers[broker](symbols, signals)
     
     def _simulate_order(self, symbols, signals):
-        qty_list = [None, None, None, None]
+        qty_list = [None] * len(symbols)
         for index, (symbol, signal) in enumerate(zip(symbols, signals)):
             if signal is None:
                 continue
