@@ -10,10 +10,14 @@ class StrategyEngine:
     def __init__(self):
         # 如双均线交叉策略, RSI策略, MACD策略, 多头排列回踩策略等
         self.strategies = {
-            'MA_Crossover_5_10_buy': {'func':self._ma_crossover_5_10_buy, 'weight': 0.5},
-            'MA_Crossover_10_20_buy': {'func':self._ma_crossover_10_20_buy, 'weight': 0.2},
+            'mean_regression': {'func':self._mean_regression, 'weight': 1, 'params': {"buy_window":10, "buy_threshold":0.05, "sell_window":10, "sell_threshold":0.05}},
+            #'mean_regression': {'func':self._mean_regression, 'weight': 1, 'params': {"buy_window":5, "buy_threshold":0.03, "sell_window":10, "sell_threshold":0.05}},
+
+            #'Long_Position_Pullback':{'func':self._long_position_pullback_buy, 'weight': 1},
+            #'MA_Crossover_5_10_buy': {'func':self._ma_crossover_5_10_buy, 'weight': 0.5},
+            #'MA_Crossover_10_20_buy': {'func':self._ma_crossover_10_20_buy, 'weight': 0.2},
             #'MA_Crossover_5_10_sell': {'func':self._ma_crossover_5_10_sell, 'weight': 0.3},
-            'MA_Crossover_10_20_sell': {'func':self._ma_crossover_10_20_sell, 'weight': 0.5},
+            #'MA_Crossover_10_20_sell': {'func':self._ma_crossover_10_20_sell, 'weight': 0.5},
             #'RL_Strategy': self._rl_policy
         }
 
@@ -23,7 +27,7 @@ class StrategyEngine:
         results = None
         with ThreadPoolExecutor() as executor:
             results = list(executor.map(
-                lambda s: self.strategies[s]['func'](s, data),
+                lambda s: self.strategies[s]['func'](s, data, self.strategies[s]['params']),
                 self.strategies.keys()
             ))
         single['strategies'] = [results]
@@ -38,6 +42,69 @@ class StrategyEngine:
         single['strategies'] = [results]
         self._finalize_single(single)
         return single
+    
+    ################ 均值回归 Begin ################
+    """
+    def _mean_regression(self, name:str, data:pd.DataFrame):
+        current_data = data.iloc[-1]
+        close = current_data['close']
+        ma10 = current_data['ma10']
+        if (close - ma10)/ma10 < -0.05:
+            # 均值回归策略, 当天收盘价低于10日均线5%买入
+            strategy_result = {'strategy':name, 'side':1}
+            return strategy_result
+        elif (close - ma10)/ma10 > 0.05:
+            # 均值回归策略, 当天收盘价高于20日均线5%卖出
+            strategy_result = {'strategy':name, 'side':-1}
+            return strategy_result
+        
+        return {'strategy':name, 'side':0}
+    """
+    
+    # params = {'buy_window'=10, 'buy_threshold'=0.05, 'sell_window'=10, 'sell_threshold'=0.05}
+    def _mean_regression(self, name:str, data:pd.DataFrame, params):
+        buy_window = params['buy_window']
+        buy_threshold = params['buy_threshold']
+        sell_window = params['sell_window']
+        sell_threshold = params['sell_threshold']
+        current_data = data.iloc[-1]
+        close = current_data['close']
+        ma_buy = current_data[f'ma{buy_window}']
+        ma_sell = current_data[f'ma{sell_window}']
+        if (close - ma_buy)/ma_buy < -buy_threshold:
+            # 均值回归策略, 当天收盘价低于buy_window均线buy_threshold买入
+            strategy_result = {'strategy':name, 'side':1}
+            return strategy_result
+        elif (close - ma_sell)/ma_sell > sell_threshold:
+            # 均值回归策略, 当天收盘价高于10日均线5%卖出
+            strategy_result = {'strategy':name, 'side':-1}
+            return strategy_result
+        
+        return {'strategy':name, 'side':0}
+    ################ 均值回归 End ################
+
+    ################ 多头排列回踩 Begin ################
+    # 
+    def _long_position_pullback_buy(self, name:str, data:pd.DataFrame):
+        is_long_position = self._is_ma_up(data, 5, 10) and self._is_ma_up(data, 10, 20) and self._is_ma_up(data, 20, 30) and self._is_ma_up(data, 30, 60)
+        if is_long_position and (self._is_ma_up(data, 1, 5) == False):
+            # 多头排列回踩策略, 当天回踩5天线买入
+            strategy_result = {'strategy':name, 'side':1}
+            return strategy_result
+        
+        if is_long_position:
+            # 多头排列, 收盘价大于10日均价10%卖出
+            current_data = data.iloc[-1]
+            close = current_data['close']
+            ma10 = current_data['ma10']
+            if (close - ma10)/ma10 > 0.1:
+                strategy_result = {'strategy':name, 'side':-1}
+                return strategy_result
+        
+        return {'strategy':name, 'side':0}
+
+    ################ 多头排列回踩 End ################
+
 
     # 双均线交叉策略5上穿10买入
     def _ma_crossover_5_10_buy(self, name:str, data:pd.DataFrame):
@@ -54,10 +121,15 @@ class StrategyEngine:
     # 双均线交叉策略10下穿20卖出
     def _ma_crossover_10_20_sell(self, name:str, data:pd.DataFrame):
         return self._ma_crossover_down(name, data, 10, 20)
+    
+    # 双均线交叉策略10下穿20卖出
+    def _ma_crossover_10_20_sell(self, name:str, data:pd.DataFrame):
+        return self._ma_crossover_down(name, data, 10, 20)
         
     def _ma_crossover_up(self, name:str, data:pd.DataFrame, short:int, long:int):
         # 计算短期和长期均线
         ma_short = f'ma{short}'
+        ma_short = 'close' if ma_short=='ma1' else ma_short
         ma_long = f'ma{long}'
         # 生成交易信号
         current_data = data.iloc[-1]
@@ -76,8 +148,17 @@ class StrategyEngine:
         previous_data = data.iloc[-2]
         # 当短期均线从上向下穿过长期均线时，产生卖出信号
         single_side = -1 if (current_data[ma_short] < current_data[ma_long]) & (previous_data[ma_short] > previous_data[ma_long]) else 0
+        
         strategy_result = {'strategy':name, 'side':single_side}
         return strategy_result
+    
+    # 上升趋势判断
+    def _is_ma_up(self, data:pd.DataFrame, short:int, long:int):
+        ma_short = f'ma{short}'
+        ma_short = 'close' if ma_short=='ma1' else ma_short
+        ma_long = f'ma{long}'
+        current_data = data.iloc[-1]
+        return current_data[ma_short] > current_data[ma_long]
 
     def _rl_policy(self, data):
         # 强化学习策略
@@ -93,7 +174,8 @@ class StrategyEngine:
         # qty: 订单数量
         current_data = data.iloc[-1]
         current_close_price = current_data['close']
-        current_time = datetime.now()
+        # todo, when first load data, date is None
+        current_time = current_data['date']
         single = pd.DataFrame({'time':[current_time], 'side':[0.0], 'qty':[0], 'price':[current_close_price]})
         return single
     

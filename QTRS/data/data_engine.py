@@ -13,11 +13,12 @@ class DataEngine:
         self.simulate_generator = {}
         self.simulate_data = {}
 
-    def prefetch_data(self, symbol, source='simulate'):
+    def prefetch_data(self, symbol, period, interval, source='simulate'):
         if source == 'simulate':
-            period = '5y'
+            #period = '5y'
+            #period = '6mo'
             #period = 'max'
-            interval = '1d'
+            #interval = '1d'
             cache_path = 'cache'
 
             if self.simulate_data.get(symbol) is None:
@@ -29,9 +30,9 @@ class DataEngine:
                     print(f'fetch data for {symbol} from cache {cache_history_full_path}')
                 else:
                     # 使用yfinance获取数据
-                    self.simulate_data[symbol] = self._fetch_yfinance(symbol)
+                    self.simulate_data[symbol] = self._fetch_yfinance(symbol, period, interval)
                     if len(self.simulate_data[symbol]) == 0:
-                        self.simulate_data[symbol] = self._fetch_futu(symbol)
+                        self.simulate_data[symbol] = self._fetch_futu(symbol, period, interval)
                         print(f'fetch data for {symbol} from futu')
                     else:
                         print(f'fetch data for {symbol} from yfinance')
@@ -39,17 +40,17 @@ class DataEngine:
             if self.simulate_generator.get(symbol) is None:
                 self.simulate_generator[symbol] = self._simulate_generator(self.simulate_data[symbol])
 
-    def fetch_data(self, symbol, source='simulate'):
+    def fetch_data(self, symbol, period, interval, source='simulate'):
         data = None
         if source == 'simulate':
             # 获取模拟交易数据
-            data = self._fetch_simulate(symbol)
+            data = self._fetch_simulate(symbol, period, interval)
         elif source == 'yfinance':
             # 使用yfinance获取数据
-            data = self._fetch_yfinance(symbol)
+            data = self._fetch_yfinance(symbol, period, interval)
         elif source == 'futu':
             # 使用富途获取数据
-            data = self._fetch_futu(symbol)
+            data = self._fetch_futu(symbol, period, interval)
         #assert (len(data) != 0), f'获取{symbol}数据失败'
         return self._preprocess(data)
 
@@ -63,7 +64,7 @@ class DataEngine:
         self._preprocess_ma(data)
         return data
 
-    def _fetch_simulate(self, symbol):
+    def _fetch_simulate(self, symbol, period, interval):
         try:
             return next(self.simulate_generator[symbol])
         except StopIteration:
@@ -76,11 +77,13 @@ class DataEngine:
             yield data.iloc[0:i + 10].copy()
  
 
-    def _fetch_yfinance(self, symbol):
+    def _fetch_yfinance(self, symbol, period, interval):
         import yfinance as yf
-        period = '5y'
+        #period = '5y'
+        #period = '1y'
+        #period = '6mo'
         #period = 'max'
-        interval = '1d'
+        #interval = '1d'
 
         cache_path = 'cache'
         cache_history_file_name = f"{symbol}_{period}_{interval}_{dt.date.today()}_data.csv"
@@ -99,7 +102,7 @@ class DataEngine:
         
         return data
     
-    def _fetch_futu(self, symbol):
+    def _fetch_futu(self, symbol, period, interval):
         from futu import OpenQuoteContext
         quote_ctx = OpenQuoteContext(host='127.0.0.1', port=11111)
         ret, data = quote_ctx.get_market_snapshot([symbol])

@@ -15,22 +15,22 @@ class ExecutionEngine:
         return self.brokers[broker](symbols, signals)
     
     def _simulate_order(self, symbols, signals):
-        #print(f"Simulated order:\n {signal}")
-        for symbol, signal in zip(symbols, signals):
+        qty_list = [None, None, None, None]
+        for index, (symbol, signal) in enumerate(zip(symbols, signals)):
             if signal is None:
                 continue
-            order = signal
-            time = signal.loc[signal.index[-1], 'time']
-            side = signal.loc[signal.index[-1], 'side']
-            price = signal.loc[signal.index[-1], 'price']
-            qty = signal.loc[signal.index[-1], 'qty']
+            order = signal.loc[signal.index[-1],:]
+            time = order['time']
+            side = order['side']
+            price = order['price']
+            qty = order['qty']
             if  (side > 0) & (qty > 0):
                 print(f'[Action: order to buy]{time} symbol={symbol} qty={qty}, price={price}')
-                return qty
+                qty_list[index] = qty
             elif (side < 0) & (qty > 0) :
                 print(f'[Action: order to sell] {time} symbol={symbol} qty={qty}, price={price}')
-                return -qty
-            return None
+                qty_list[index] = -qty
+        return qty_list
     
 
     def _futu_order(self, symbols, signals):

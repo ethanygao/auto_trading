@@ -7,6 +7,8 @@ from portfolio import portfolio_manager as pm
 from compliance import compliance_monitor as cm
 from backtesters import back_tester as bt
 from line_profiler import LineProfiler
+import signal
+import sys
 
 """
 todo:
@@ -17,24 +19,35 @@ todo:
 
 # 架构核心模块
 class QuantTradingSystem:
-    def __init__(self, inital_capital):
-        self.init_capital = inital_capital  # 初始资金
-        self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'GOOGL']  # 交易标的列表
-        #self.symbol_list = ['AAPL']  # 交易标的列表
-        #self.symbol_list = ['NVDA']  # 交易标的列表
-        self.init_positions = [0, 0, 0, 0]  # 初始持仓
-        self.lot_size_list = [1, 1, 1, 1]
-        self.symbol_earnings = [0] * len(self.symbol_list)  # 当前收益
+    def __init__(self):
+        #"""
+        self.init_capitals = [100000, 100000, 100000, 100000]  # 初始资金
+        #self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'GOOGL']  # 交易标的列表
+        self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'ASML']  # 交易标的列表
+        #self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'PDD']  # 交易标的列表
+        self.init_closes = [None, None, None, None] # 初始价格
+        #"""
 
-        self.capital = self.init_capital  # 当前资金
-        self.positions = self.init_positions  # 当前持仓
-        self.closes = [0] * len(self.symbol_list)  # 当前收盘价
+        """
+        self.init_capitals = [100000]  # 初始资金
+        self.symbol_list = ['AAPL']  # 交易标的列表
+        self.init_closes = [None] # 初始价格
+        """
+
+        symbol_num = len(self.symbol_list)
+        self.init_positions = [0] * symbol_num  # 初始持仓
+        self.lot_size_list = [1] * symbol_num
+        self.symbol_earnings = [0] * symbol_num  # 当前收益
+
+        self.capitals = self.init_capitals.copy()  # 当前资金
+        self.positions = self.init_positions.copy()  # 当前持仓
+        self.closes = [0] * symbol_num  # 当前收盘价
 
         self.data_engine = de.DataEngine()  # 数据引擎
         self.strategy_engine = se.StrategyEngine() #策略引擎
         self.execution_engine = ee.ExecutionEngine()   #执行引擎
         self.risk_manager = rm.RiskManager() #风控模块
-        self.portfolio = pm.PortfolioManager() #资金组合管理
+        self.portfolio = pm.PortfolioManager(self.symbol_list, self.capitals, self.positions, self.lot_size_list, self.symbol_earnings) #资金组合管理
         self.backtester = bt.Backtester()  #回测模块
         self.monitor = cm.ComplianceMonitor()  #合规监控
 
@@ -44,7 +57,8 @@ class QuantTradingSystem:
     def run(self):
         # 获取历史数据
         for symbol in self.symbol_list:
-            self.data_engine.prefetch_data(symbol)
+            #self.data_engine.prefetch_data(symbol, '1y', '1d')
+            self.data_engine.prefetch_data(symbol, '5mo', '1d')
 
         symbol_num = len(self.symbol_list)
         finish_markers = [False] * len(self.symbol_list)
@@ -57,7 +71,7 @@ class QuantTradingSystem:
                     signals.append(None)
                     continue
                 # 1. 获取实时数据
-                data = self.data_engine.fetch_data(symbol=symbol)
+                data = self.data_engine.fetch_data(symbol=symbol, period='1y', interval='1d')
                 if (data is None) or (len(data) == 0):
                     finish_markers[index] = 1
                     finish_num += 1
@@ -65,6 +79,8 @@ class QuantTradingSystem:
                     continue
                 # 更新最新价格
                 self.closes[index] = data.loc[data.index[-1], 'close']
+                if self.init_closes[index] is None:
+                    self.init_closes[index] = self.closes[index]
                 # 2. 策略执行
                 current_signal = self.strategy_engine.run_parallel(data)
                 #signal = self.strategy_engine.run(data)
@@ -74,7 +90,7 @@ class QuantTradingSystem:
             # 3. 风险管理
             self.risk_manager.dynamic_stoploss(signals)
             # 4. 资金分配
-            new_positions, new_capital = self.portfolio.allocate_capital(self.symbol_list, self.symbol_earnings, self.positions, self.capital, signals, self.lot_size_list)
+            new_positions, new_capitals = self.portfolio.allocate_capital(signals)
             # 5. 执行交易
             orders =self.execution_engine.execute_order(self.symbol_list, signals)
             # 6. 合规检查
@@ -83,25 +99,16 @@ class QuantTradingSystem:
             self.monitor.report(self.symbol_list, orders)
             # 8. 更新持仓和资金
             self.positions = new_positions
-            self.capital = new_capital
+            self.capitals = new_capitals
 
         # 检查是否所有标的都已完成计算
         if finish_num == symbol_num:
-            #############
-            print(f'positions: {self.positions}')
-            print(f'closes: {self.closes}')
-            print(f'capital: {self.capital}')
-            # 总价值
-            total_value = self.capital
-            for position, close in zip(self.positions, self.closes):
-                total_value += position * close
-            print(f'total value: {total_value}')
-            # 总收益率
-            total_return = (total_value - self.init_capital) / self.init_capital * 100
-            print(f'total return : {total_return}%')
-            ##############
-
-
+            earning_dt = pd.DataFrame({'symbol': self.symbol_list, 'init_capital':self.init_capitals, 'init_position':self.init_positions, 'init_close':self.init_closes, 'capital':self.capitals, 'position':self.positions, 'close':self.closes})
+            earning_dt['init_value'] = earning_dt['init_capital'] + earning_dt['init_position'] * earning_dt['init_close']
+            earning_dt['close_value'] = earning_dt['capital'] + earning_dt['position'] * earning_dt['close']
+            earning_dt['stock_rise(%)'] = (earning_dt['close'] - earning_dt['init_close'])/earning_dt['init_close']
+            earning_dt['earning_rate(%)'] = 100*(earning_dt['close_value'] - earning_dt['init_value'])/earning_dt['init_value']
+            print(earning_dt)
 
 
 if __name__ == "__main__":
@@ -127,10 +134,17 @@ if __name__ == "__main__":
     # 打印分析结果
     lp.print_stats()
     """
+
+    def signal_handler(sig, frame):
+       print("Ctrl+C pressed. Exiting...")
+       sys.exit(0)
+
+    signal.signal(signal.SIGINT, signal_handler)
+
     ############### 运行 ################
     #"""
     # 创建交易系统实例
-    trading_system = QuantTradingSystem(100000)
+    trading_system = QuantTradingSystem()
     # 启动交易系统
     trading_system.run()
     #"""
