@@ -21,15 +21,14 @@ todo:
 class QuantTradingSystem:
     def __init__(self):
         #"""
-        self.init_capitals = [100000, 100000, 100000, 100000, 100000]  # 初始资金
-        self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'XIACY', 'TCEHY']  # 交易标的列表
-        #self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'PDD', 'ASML']  # 交易标的列表
-        self.init_closes = [None, None, None, None, None] # 初始价格
+        self.init_capitals = [100000, 100000, 100000, 100000, 100000, 10000, 10000]  # 初始资金
+        self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'BABA', 'NVO', 'TCEHY', 'PDD']  # 交易标的列表
+        self.init_closes = [None, None, None, None, None, None, None] # 初始价格
         #"""
 
         """
         self.init_capitals = [100000]  # 初始资金
-        self.symbol_list = ['AAPL']  # 交易标的列表
+        self.symbol_list = ['NVDA']  # 交易标的列表
         self.init_closes = [None] # 初始价格
         """
 
@@ -56,8 +55,9 @@ class QuantTradingSystem:
     def run(self):
         # 获取历史数据
         for symbol in self.symbol_list:
+            self.data_engine.prefetch_data(symbol, '5y', '1d')
             #self.data_engine.prefetch_data(symbol, '1y', '1d')
-            self.data_engine.prefetch_data(symbol, '5mo', '1d')
+            #self.data_engine.prefetch_data(symbol, '6mo', '1d')
 
         symbol_num = len(self.symbol_list)
         finish_markers = [False] * len(self.symbol_list)

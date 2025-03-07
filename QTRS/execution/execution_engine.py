@@ -25,10 +25,10 @@ class ExecutionEngine:
             price = order['price']
             qty = order['qty']
             if  (side > 0) & (qty > 0):
-                print(f'[Action: order to buy]{time} symbol={symbol} qty={qty}, price={price}')
+                print(f'[Action: order to buy]\t{time} symbol={symbol} qty={qty}, price={price}')
                 qty_list[index] = qty
             elif (side < 0) & (qty > 0) :
-                print(f'[Action: order to sell] {time} symbol={symbol} qty={qty}, price={price}')
+                print(f'[Action: order to sell]\t{time} symbol={symbol} qty={qty}, price={price}')
                 qty_list[index] = -qty
         return qty_list
     

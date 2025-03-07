@@ -28,6 +28,8 @@ class DataEngine:
                     # 从缓存文件读取数据
                     self.simulate_data[symbol] = pd.read_csv(cache_history_full_path)
                     print(f'fetch data for {symbol} from cache {cache_history_full_path}')
+                    self.simulate_data[symbol] = self.simulate_data[symbol].set_index('Date')
+                    #self.simulate_data[symbol].index = pd.to_datetime(self.simulate_data[symbol].index)
                 else:
                     # 使用yfinance获取数据
                     self.simulate_data[symbol] = self._fetch_yfinance(symbol, period, interval)
@@ -59,6 +61,7 @@ class DataEngine:
         if data is None:
             return None
         # 列名切换小写
+        data.index.name = data.index.name.lower()
         data.columns = data.columns.str.lower()
         # 计算ma
         self._preprocess_ma(data)
