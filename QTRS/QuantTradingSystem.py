@@ -55,9 +55,9 @@ class QuantTradingSystem:
     def run(self):
         # 获取历史数据
         for symbol in self.symbol_list:
-            self.data_engine.prefetch_data(symbol, '5y', '1d')
+            #self.data_engine.prefetch_data(symbol, '5y', '1d')
             #self.data_engine.prefetch_data(symbol, '1y', '1d')
-            #self.data_engine.prefetch_data(symbol, '6mo', '1d')
+            self.data_engine.prefetch_data(symbol, '6mo', '1d')
 
         symbol_num = len(self.symbol_list)
         finish_markers = [False] * len(self.symbol_list)
