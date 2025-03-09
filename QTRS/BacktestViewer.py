@@ -29,9 +29,9 @@ def plot(data, title, external_axes = None, warn_too_much_data=600):
                      type='bar', 
                      width=0.7, 
                      panel=2, 
-                     #color=(data['macd'] >= 0).map({True: 'green', False: 'red'}),  # 柱状图按正负分色
-                     color='red',
-                     alpha=0.5, 
+                     color=list((data['macd'] > 0).map({True: 'red', False: 'green'})),  # 柱状图按正负分色
+                     #color='red',
+                     alpha=1.0, 
                      secondary_y=False)]
         addplot =ma_plot + macd_plot
 
@@ -70,7 +70,7 @@ def plot(data, title, external_axes = None, warn_too_much_data=600):
                      mpf.make_addplot(data['sell_signal'], type='scatter', markersize=50, marker='v', color='red', label='sell', secondary_y=False, ax=external_axes[0])]
 
         type = 'candle' if len(data) < warn_too_much_data else 'line'
-        mpf.plot(data, type=type, ax=external_axes[0], style=style, ylabel='Price (HKD)',addplot=ma_plot + buy_sell_plot + back_testing_plot, volume=external_axes[2])        
+        mpf.plot(data, type=type, ax=external_axes[0], style=style, ylabel='Price (USD)',addplot=ma_plot + buy_sell_plot + back_testing_plot, volume=external_axes[2])        
 
         return None, None
     
@@ -89,7 +89,6 @@ if __name__ == '__main__':
     data = pd.read_csv(args.csv)
     data = data.set_index('date')
     data.index = pd.to_datetime(data.index, utc=True)
-    print(data.iloc[0, :])
     plot(data, f'{args.csv}')
 
     plt.show()

@@ -14,7 +14,8 @@ class StrategyEngine:
             #'mean_regression': {'func':self._mean_regression, 'weight': 1, 'params': {"buy_window":5, "buy_threshold":0.03, "sell_window":10, "sell_threshold":0.05}},
             #'mean_regression': {'func':self._mean_regression, 'weight': 1, 'params': {"buy_window":5, "buy_threshold":0.02, "sell_window":10, "sell_threshold":0.02}},
 
-            'move_mean_regression':{'func':self._move_mean_regression, 'weight':1, 'params':{"buy_window":5, "buy_threshold":0.03, "sell_window":10, "sell_threshold":0.05, "long_position_var":1}},
+            #'move_mean_regression':{'func':self._move_mean_regression, 'weight':1, 'params':{"buy_window":5, "buy_threshold":0.03, "sell_window":10, "sell_threshold":0.05, "long_position_var":1}},
+            'macd':{'func':self._macd, 'weight':1, 'params':{}},
 
             #'Long_Position_Pullback':{'func':self._long_position_pullback_buy, 'weight': 1, 'params':{'buy_window': 10, 'sell_window':10, 'sell_threshold':0.1}},
             
@@ -43,6 +44,22 @@ class StrategyEngine:
         self._finalize_single(single)
         return single
     
+    ################ MACD Begin ################
+    def _macd(self, name:str, data:pd.DataFrame, params):
+        current_data = data.iloc[-1]
+        last_data = data.iloc[-2]
+        close = current_data['close']
+        macd = current_data['macd']
+        last_macd = last_data['macd']
+        if macd < 0 and macd > last_macd:
+            strategy_result = {'strategy':name, 'side':1}
+            return strategy_result
+        elif macd > 0 and macd < last_macd:
+            strategy_result = {'strategy':name, 'side':-1}
+            return strategy_result
+        return {'strategy':name, 'side':0}
+    ################ MACD End ################
+
     ################ 均值回归 Begin ################
     # params : {'buy_window':10, 'buy_threshold':0.05, 'sell_window':10, 'sell_threshold':0.05}
     def _mean_regression(self, name:str, data:pd.DataFrame, params):
