@@ -1,7 +1,22 @@
+import pandas as pd
+
 ########## 合规监控模块 ##########
 class ComplianceMonitor:
-    def check_rules(symbol, self, orders):
+    def __init__(self):
+        self.records = {}
+
+    def check_rules(self, symbol_list, orders):
         # 监控每秒订单数, 撤单率等
         pass
-    def report(symbol, self, orders):
+
+    def report(self, symbol_list, orders):
+        for index, symbol in enumerate(symbol_list):
+            order = orders[index]
+            if symbol not in self.records:
+                self.records[symbol] = []
+            self.records[symbol].append(order)
+        pass
+
+    def report_output(self):
+        #print(self.records)
         pass

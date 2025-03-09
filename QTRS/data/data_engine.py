@@ -30,6 +30,15 @@ class DataEngine:
                     print(f'fetch data for {symbol} from cache {cache_history_full_path}')
                     self.simulate_data[symbol] = self.simulate_data[symbol].set_index('Date')
                     #self.simulate_data[symbol].index = pd.to_datetime(self.simulate_data[symbol].index)
+
+                    #################################
+                    # 以下代码用于测试，实际使用时请删除
+                    """self._preprocess(self.simulate_data[symbol])
+                    basename = os.path.basename(cache_history_full_path)
+                    self.simulate_data[symbol].to_csv(f'output/{basename}_preprocessed.csv')
+                    print(f'AAAAAAAAAAAA {cache_history_full_path + "_preprocessed"}')"""
+                    #################################
+
                 else:
                     # 使用yfinance获取数据
                     self.simulate_data[symbol] = self._fetch_yfinance(symbol, period, interval)
@@ -114,11 +123,31 @@ class DataEngine:
 
     def _preprocess_ma(self, data):
         # 计算ma
-        data.loc[:,'ma5'] = data.loc[:, 'close'].rolling(window=5, min_periods=1).mean() #5日移动均线
-        data.loc[:,'ma10'] = data.loc[:, 'close'].rolling(window=10, min_periods=1).mean() #10日移动均线
-        data.loc[:,'ma20'] = data.loc[:, 'close'].rolling(window=20, min_periods=1).mean() #20日移动均线
-        data.loc[:,'ma30'] = data.loc[:, 'close'].rolling(window=30, min_periods=1).mean() #30日移动均线
-        data.loc[:,'ma60'] = data.loc[:, 'close'].rolling(window=60, min_periods=1).mean() #60日移动均线
-        data.loc[:,'ma120'] = data.loc[:, 'close'].rolling(window=120, min_periods=1).mean() #120日移动均线
-        data.loc[:,'ma250'] = data.loc[:, 'close'].rolling(window=250, min_periods=1).mean() #250日移动均线
+        ma_period_list = [5, 10, 12, 20, 26, 30, 60, 120, 250]
+        for period in ma_period_list:
+            self._calculate_ma(data, period)
+
+        # 计算macd
+        self._calculate_macd(data)
+
+        return data
+    
+    def _calculate_ma(self, data, period):
+        ma_name = f'ma{period}'
+        data.loc[:, ma_name] = data.loc[:, 'close'].rolling(window=period, min_periods=1).mean() #周期为period的移动均值
+        return data
+
+    def _calculate_macd(self, data, short_span=12, long_span=26, signal_span=9):
+        # 计算短周期的EMA
+        ema_short_name = f'ema_{short_span}'
+        ema_long_name = f'ema_{long_span}'
+        data[ema_short_name] = data['close'].ewm(span=short_span, adjust=False).mean()
+        # 计算长周期的EMA
+        data[ema_long_name] = data['close'].ewm(span=long_span, adjust=False).mean()
+        # 计算dif
+        data['macd_dif'] = data[ema_short_name] - data[ema_long_name]
+        # 计算dea
+        data['macd_dea'] = data['macd_dif'].ewm(span=signal_span, adjust=False).mean()
+        # 计算histogram
+        data['macd'] = (data['macd_dif'] - data['macd_dea']) * 2
         return data
