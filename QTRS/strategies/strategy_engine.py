@@ -50,15 +50,12 @@ class StrategyEngine:
     def _macd(self, name:str, data:pd.DataFrame, params):
         current_data = data.iloc[-1]
         last_data = data.iloc[-2]
-        last_last_data = data.iloc[-3]
-        close = current_data['close']
         macd = current_data['macd']
         last_macd = last_data['macd']
-        last_last_macd = last_last_data['macd']
-        if macd < 0 and macd > last_macd:
+        if last_macd < 0 and macd > 0:
             strategy_result = {'strategy':name, 'side':1}
             return strategy_result
-        elif macd > 0 and macd < last_macd and last_macd > last_last_macd:
+        elif last_macd > 0 and macd < 0:
             strategy_result = {'strategy':name, 'side':-1}
             return strategy_result
         return {'strategy':name, 'side':0}

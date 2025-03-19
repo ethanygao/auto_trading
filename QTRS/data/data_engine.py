@@ -156,4 +156,3 @@ class DataEngine:
         data['boll_upper'] = data[ma_name] + std_num * data['std']
         data['boll_lower'] = data[ma_name] - std_num * data['std']
         return data
-

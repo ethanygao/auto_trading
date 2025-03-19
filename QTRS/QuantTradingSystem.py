@@ -21,25 +21,43 @@ todo:
 class QuantTradingSystem:
     def __init__(self):
         
-        self.init_capitals = [100000, 100000, 100000, 100000, 100000, 10000, 10000]  # 初始资金
+        #"""
+        self.init_capital = 100000  # 初始资金
+        self.symbol_list = ['NVDA', "BABA", "GOOGL", "HIMS", "TSM", "META", "TEM", "WMT"]  # 交易标的列表
+        #self.symbol_list = ['MSTR']  # 交易标的列表
+        self.init_closes = [None] * len(self.symbol_list) # 初始价格
+        self.capital_inflows = [0] * len(self.symbol_list)  # 资金流入
+        self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
+        #"""
+
+        """
+        self.init_capital = 100000  # 初始资金
         self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'BABA', 'NVO', 'TCEHY', 'PDD']  # 交易标的列表
         self.init_closes = [None, None, None, None, None, None, None] # 初始价格
+        self.capital_inflows = [0] * len(self.symbol_list)  # 资金流入
+        self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
+        """
 
         """
-        self.init_capitals = [100000, 100000, 100000, 100000, 100000]  # 初始资金
+        self.init_capital = 100000  # 初始资金
         self.symbol_list = ['TLT', 'VOO', 'IEI', 'GLD', 'DBC']  # 交易标的列表
         self.init_closes = [None, None, None, None, None] # 初始价格
+        self.capital_inflows = [0] * len(self.symbol_list)  # 资金流入
+        self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
         """
 
         """
-        self.init_capitals = [100000]  # 初始资金
-        self.symbol_list = ['NVDA']  # 交易标的列表
-        self.init_closes = [None] # 初始价格
+        self.init_capital = 100000  # 初始资金
+        self.symbol_list = ['MSTR', 'NVDA', 'MSFT', 'TSM', 'GOOGL']  # 交易标的列表
+        self.init_closes = [None]* len(self.symbol_list) # 初始价格
+        self.capital_inflows = [0] * len(self.symbol_list)  # 资金流入
+        self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
         """
 
         #self.period='5y'
+        #self.period='4y'
         #self.period='1y'
-        self.period='6mo'
+        self.period='5mo'
         #self.period='1mo'
         
         self.interval='1d'
@@ -49,7 +67,7 @@ class QuantTradingSystem:
         self.lot_size_list = [1] * symbol_num
         self.symbol_earnings = [0] * symbol_num  # 当前收益
 
-        self.capitals = self.init_capitals.copy()  # 当前资金
+        self.capital = self.init_capital  # 当前资金
         self.positions = self.init_positions.copy()  # 当前持仓
         self.closes = [0] * symbol_num  # 当前收盘价
 
@@ -57,7 +75,7 @@ class QuantTradingSystem:
         self.strategy_engine = se.StrategyEngine() #策略引擎
         self.execution_engine = ee.ExecutionEngine()   #执行引擎
         self.risk_manager = rm.RiskManager() #风控模块
-        self.portfolio = pm.PortfolioManager(self.symbol_list, self.capitals, self.positions, self.lot_size_list, self.symbol_earnings) #资金组合管理
+        self.portfolio = pm.PortfolioManager(self.symbol_list, self.capital, self.capital_inflows, self.capital_outflows, self.positions, self.lot_size_list, self.symbol_earnings) #资金组合管理
         self.backtester = bt.Backtester()  #回测模块
         self.monitor = cm.ComplianceMonitor()  #合规监控
 
@@ -99,7 +117,7 @@ class QuantTradingSystem:
             # 3. 风险管理
             self.risk_manager.dynamic_stoploss(signals)
             # 4. 资金分配
-            new_positions, new_capitals = self.portfolio.allocate_capital(signals)
+            new_positions, new_capital, new_capital_inflows, new_capital_outflows = self.portfolio.allocate_capital(signals)
             # 5. 执行交易
             orders =self.execution_engine.execute_order(self.symbol_list, signals)
             # 6. 合规检查
@@ -108,21 +126,37 @@ class QuantTradingSystem:
             self.monitor.report(self.symbol_list, orders)
             # 8. 更新持仓和资金
             self.positions = new_positions
-            self.capitals = new_capitals
+            self.capital = new_capital
+            self.capital_inflows = new_capital_inflows
+            self.capital_outflows = new_capital_outflows
 
         # 检查是否所有标的都已完成计算
         if finish_num == symbol_num:
-            earning_dt = pd.DataFrame({'symbol': self.symbol_list, 'init_capital':self.init_capitals, 'init_position':self.init_positions, 'init_close':self.init_closes, 'capital':self.capitals, 'position':self.positions, 'close':self.closes})
-            earning_dt['init_value'] = earning_dt['init_capital'] + earning_dt['init_position'] * earning_dt['init_close']
-            earning_dt['close_value'] = earning_dt['capital'] + earning_dt['position'] * earning_dt['close']
-            earning_dt['stock_rise(%)'] = 100*(earning_dt['close'] - earning_dt['init_close'])/earning_dt['init_close']
-            earning_dt['earning_rate(%)'] = 100*(earning_dt['close_value'] - earning_dt['init_value'])/earning_dt['init_value']
+            earning_dt = pd.DataFrame({'symbol': self.symbol_list, 'init_position':self.init_positions, 'init_close':self.init_closes, 'position':self.positions, 'close':self.closes, 'capital_inflow':self.capital_inflows, 'capital_outflow':self.capital_outflows})
+            earning_dt['capital_flow'] = earning_dt['capital_inflow'] - earning_dt['capital_outflow']
+            earning_dt['init_value'] = earning_dt['init_position'] * earning_dt['init_close']
+            # 期末价值
+            earning_dt['close_value'] = earning_dt['position'] * earning_dt['close']
+            # 收益
+            earning_dt['stock_returns'] = earning_dt['close_value'] - earning_dt['init_value'] - earning_dt['capital_flow']
+            # 股票涨幅
+            earning_dt['stock_rise_rate(%)'] = 100*(earning_dt['close'] - earning_dt['init_close'])/earning_dt['init_close']
+            # 简单回报率
+            earning_dt['stock_returns_rate(%)'] = 100 * earning_dt['stock_returns'] / (earning_dt['init_value'] + earning_dt['capital_inflow'])
             print(earning_dt)
             # 总收益
-            stock_mean_rise = earning_dt['stock_rise(%)'].mean()
-            print(f'total stock rise: {stock_mean_rise}')
-            mean_earning = earning_dt['earning_rate(%)'].mean()
-            print(f'total earning rate: {mean_earning}')
+            stock_mean_rise = earning_dt['stock_rise_rate(%)'].mean()
+            print(f'stocks mean rise: {stock_mean_rise:.2f}%')
+            total_init_value = earning_dt['init_value'].sum() + self.init_capital
+            total_close_value = earning_dt['close_value'].sum() + self.capital
+            total_earning = earning_dt['stock_returns'].sum() 
+            total_return_rate = total_earning / total_init_value
+            print(f'init_capital: {self.init_capital:.2f}')
+            print(f'close_capital: {self.capital:.2f}')
+            print(f'total earning: {total_earning:.2f}')
+            print(f'total init value: {total_init_value}')
+            print(f'total close value: {total_close_value:.2f}')
+            print(f'total earning rate: {100 * total_return_rate : .2f}%')
             self.monitor.report_output()
 
 
