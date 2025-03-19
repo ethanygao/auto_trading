@@ -20,17 +20,29 @@ todo:
 # 架构核心模块
 class QuantTradingSystem:
     def __init__(self):
-        #"""
+        
         self.init_capitals = [100000, 100000, 100000, 100000, 100000, 10000, 10000]  # 初始资金
         self.symbol_list = ['NVDA', 'AAPL', 'MSFT', 'BABA', 'NVO', 'TCEHY', 'PDD']  # 交易标的列表
         self.init_closes = [None, None, None, None, None, None, None] # 初始价格
-        #"""
+
+        """
+        self.init_capitals = [100000, 100000, 100000, 100000, 100000]  # 初始资金
+        self.symbol_list = ['TLT', 'VOO', 'IEI', 'GLD', 'DBC']  # 交易标的列表
+        self.init_closes = [None, None, None, None, None] # 初始价格
+        """
 
         """
         self.init_capitals = [100000]  # 初始资金
         self.symbol_list = ['NVDA']  # 交易标的列表
         self.init_closes = [None] # 初始价格
         """
+
+        #self.period='5y'
+        #self.period='1y'
+        self.period='6mo'
+        #self.period='1mo'
+        
+        self.interval='1d'
 
         symbol_num = len(self.symbol_list)
         self.init_positions = [0] * symbol_num  # 初始持仓
@@ -55,9 +67,7 @@ class QuantTradingSystem:
     def run(self):
         # 获取历史数据
         for symbol in self.symbol_list:
-            #self.data_engine.prefetch_data(symbol, '5y', '1d')
-            self.data_engine.prefetch_data(symbol, '1y', '1d')
-            #self.data_engine.prefetch_data(symbol, '6mo', '1d')
+            self.data_engine.prefetch_data(symbol, self.period, self.interval)
 
         symbol_num = len(self.symbol_list)
         finish_markers = [False] * len(self.symbol_list)
@@ -108,7 +118,11 @@ class QuantTradingSystem:
             earning_dt['stock_rise(%)'] = 100*(earning_dt['close'] - earning_dt['init_close'])/earning_dt['init_close']
             earning_dt['earning_rate(%)'] = 100*(earning_dt['close_value'] - earning_dt['init_value'])/earning_dt['init_value']
             print(earning_dt)
-
+            # 总收益
+            stock_mean_rise = earning_dt['stock_rise(%)'].mean()
+            print(f'total stock rise: {stock_mean_rise}')
+            mean_earning = earning_dt['earning_rate(%)'].mean()
+            print(f'total earning rate: {mean_earning}')
             self.monitor.report_output()
 
 

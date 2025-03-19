@@ -30,10 +30,15 @@ def plot(data, title, external_axes = None, warn_too_much_data=600):
                      width=0.7, 
                      panel=2, 
                      color=list((data['macd'] > 0).map({True: 'red', False: 'green'})),  # 柱状图按正负分色
-                     #color='red',
                      alpha=1.0, 
                      secondary_y=False)]
-        addplot =ma_plot + macd_plot
+        addplot = macd_plot
+
+        # 定义 BOLL 子图
+        boll_plot = [mpf.make_addplot(data['boll_upper'], color='orange', label='boll_upper', secondary_y=False),  # 上轨线
+                mpf.make_addplot(data['boll_mid'], color='deepskyblue', label='boll_mid', secondary_y=False),  # 中轨线
+                mpf.make_addplot(data['boll_lower'], color='violet', ylabel='boll_lower', secondary_y=False)]
+        addplot += boll_plot
 
         """
         # 显示回测结果

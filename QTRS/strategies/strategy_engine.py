@@ -15,7 +15,9 @@ class StrategyEngine:
             #'mean_regression': {'func':self._mean_regression, 'weight': 1, 'params': {"buy_window":5, "buy_threshold":0.02, "sell_window":10, "sell_threshold":0.02}},
 
             #'move_mean_regression':{'func':self._move_mean_regression, 'weight':1, 'params':{"buy_window":5, "buy_threshold":0.03, "sell_window":10, "sell_threshold":0.05, "long_position_var":1}},
-            'macd':{'func':self._macd, 'weight':1, 'params':{}},
+            #'macd':{'func':self._macd, 'weight':1, 'params':{}},
+            'macd_boll':{'func':self._macd_boll, 'weight':1, 'params':{}},
+            #'boll_regression':{'func':self._boll_regression, 'weight':1, 'params':{}},
 
             #'Long_Position_Pullback':{'func':self._long_position_pullback_buy, 'weight': 1, 'params':{'buy_window': 10, 'sell_window':10, 'sell_threshold':0.1}},
             
@@ -43,18 +45,51 @@ class StrategyEngine:
         single['strategies'] = [results]
         self._finalize_single(single)
         return single
-    
+
     ################ MACD Begin ################
     def _macd(self, name:str, data:pd.DataFrame, params):
+        current_data = data.iloc[-1]
+        last_data = data.iloc[-2]
+        last_last_data = data.iloc[-3]
+        close = current_data['close']
+        macd = current_data['macd']
+        last_macd = last_data['macd']
+        last_last_macd = last_last_data['macd']
+        if macd < 0 and macd > last_macd:
+            strategy_result = {'strategy':name, 'side':1}
+            return strategy_result
+        elif macd > 0 and macd < last_macd and last_macd > last_last_macd:
+            strategy_result = {'strategy':name, 'side':-1}
+            return strategy_result
+        return {'strategy':name, 'side':0}
+    ################ MACD End ################
+
+    ################ MACD_BOLL Begin ################
+    def _macd_boll(self, name:str, data:pd.DataFrame, params):
         current_data = data.iloc[-1]
         last_data = data.iloc[-2]
         close = current_data['close']
         macd = current_data['macd']
         last_macd = last_data['macd']
-        if macd < 0 and macd > last_macd:
+        if macd < 0 and macd > last_macd and close <= current_data['boll_lower']:
             strategy_result = {'strategy':name, 'side':1}
             return strategy_result
-        elif macd > 0 and macd < last_macd:
+        elif macd > 0 and macd < last_macd and close >= current_data['boll_upper']:
+            strategy_result = {'strategy':name, 'side':-1}
+            return strategy_result
+        return {'strategy':name, 'side':0}
+    ################ MACD_BOLL End ################
+
+    ################ BOLL均值回归 Begin ################
+    def _boll_regression(self, name:str, data:pd.DataFrame, params):
+        current_data = data.iloc[-1]
+        close = current_data['close']
+        boll_lower = current_data['boll_lower']
+        boll_upper = current_data['boll_upper']
+        if close <= current_data['boll_lower']:
+            strategy_result = {'strategy':name, 'side':1}
+            return strategy_result
+        elif close >= current_data['boll_upper']:
             strategy_result = {'strategy':name, 'side':-1}
             return strategy_result
         return {'strategy':name, 'side':0}
@@ -220,5 +255,6 @@ class StrategyEngine:
             side += strategy['side'] * self.strategies[strategy['strategy']]['weight']
             #print(f'{strategy["strategy"]}: {strategy["side"]} {self.strategies[strategy["strategy"]]["weight"]}')
         single.loc[single.index[-1], 'side'] = side
+        single.loc[single.index[-1], 'qty'] = side * single.loc[single.index[-1], 'qty']
         #print(f'strategy: side={side}')
         return single

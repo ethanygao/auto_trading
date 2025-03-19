@@ -15,10 +15,6 @@ class DataEngine:
 
     def prefetch_data(self, symbol, period, interval, source='simulate'):
         if source == 'simulate':
-            #period = '5y'
-            #period = '6mo'
-            #period = 'max'
-            #interval = '1d'
             cache_path = 'cache'
 
             if self.simulate_data.get(symbol) is None:
@@ -33,10 +29,12 @@ class DataEngine:
 
                     #################################
                     # 以下代码用于测试，实际使用时请删除
-                    """self._preprocess(self.simulate_data[symbol])
+                    """
+                    self._preprocess(self.simulate_data[symbol])
                     basename = os.path.basename(cache_history_full_path)
                     self.simulate_data[symbol].to_csv(f'output/{basename}_preprocessed.csv')
-                    print(f'AAAAAAAAAAAA {cache_history_full_path + "_preprocessed"}')"""
+                    print(f'AAAAAAAAAAAA {cache_history_full_path + "_preprocessed"}')
+                    """
                     #################################
 
                 else:
@@ -91,11 +89,6 @@ class DataEngine:
 
     def _fetch_yfinance(self, symbol, period, interval):
         import yfinance as yf
-        #period = '5y'
-        #period = '1y'
-        #period = '6mo'
-        #period = 'max'
-        #interval = '1d'
 
         cache_path = 'cache'
         cache_history_file_name = f"{symbol}_{period}_{interval}_{dt.date.today()}_data.csv"
@@ -126,9 +119,10 @@ class DataEngine:
         ma_period_list = [5, 10, 12, 20, 26, 30, 60, 120, 250]
         for period in ma_period_list:
             self._calculate_ma(data, period)
-
         # 计算macd
         self._calculate_macd(data)
+        # 计算boll
+        self._calculate_boll(data)
 
         return data
     
@@ -151,3 +145,15 @@ class DataEngine:
         # 计算histogram
         data['macd'] = (data['macd_dif'] - data['macd_dea']) * 2
         return data
+    
+    # 计算布林线
+    def _calculate_boll(self, data, period=20, std_num=1):
+        ma_name = f'ma{period}'
+        if ma_name not in data.columns:
+            data = self._calculate_ma(data, period)
+        data['boll_mid'] = data[ma_name]
+        data['std'] = data['close'].rolling(window=period, min_periods=1).std()
+        data['boll_upper'] = data[ma_name] + std_num * data['std']
+        data['boll_lower'] = data[ma_name] - std_num * data['std']
+        return data
+

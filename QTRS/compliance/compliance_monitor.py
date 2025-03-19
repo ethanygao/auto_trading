@@ -15,7 +15,8 @@ class ComplianceMonitor:
             if symbol not in self.records:
                 self.records[symbol] = []
             self.records[symbol].append(order)
-        pass
+            #print(f'AAAAAAAAAAAAA {order}')
+        
 
     def report_output(self):
         #print(self.records)
