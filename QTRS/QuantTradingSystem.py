@@ -23,8 +23,8 @@ class QuantTradingSystem:
         
         #"""
         self.init_capital = 100000  # 初始资金
-        self.symbol_list = ['NVDA', "BABA", "GOOGL", "HIMS", "TSM", "META", "TEM", "WMT"]  # 交易标的列表
-        #self.symbol_list = ['MSTR']  # 交易标的列表
+        #self.symbol_list = ['NVDA', "BABA", "GOOGL", "HIMS", "TSM", "META", "TEM", "WMT"]  # 交易标的列表
+        self.symbol_list = ['MSTR']  # 交易标的列表
         self.init_closes = [None] * len(self.symbol_list) # 初始价格
         self.capital_inflows = [0] * len(self.symbol_list)  # 资金流入
         self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
@@ -57,7 +57,7 @@ class QuantTradingSystem:
         #self.period='5y'
         #self.period='4y'
         #self.period='1y'
-        self.period='5mo'
+        self.period='6mo'
         #self.period='1mo'
         
         self.interval='1d'
