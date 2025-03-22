@@ -31,7 +31,7 @@ class PortfolioManager:
                 # 买入信号
                 if self.capital >= price * lot_size:
                     # 买
-                    qty = int(0.2 * self.capital/price/lot_size) * lot_size
+                    qty = int(self.capital/price/lot_size) * lot_size
                     cur_signal.loc[cur_signal.index[-1], 'qty'] =  qty
                     self.capital -= price * qty
                     self.positions[index] += qty

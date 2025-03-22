@@ -23,12 +23,16 @@ class QuantTradingSystem:
         
         #"""
         self.init_capital = 100000  # 初始资金
-        #self.symbol_list = ['NVDA', "BABA", "GOOGL", "HIMS", "TSM", "META", "TEM", "WMT"]  # 交易标的列表
-        self.symbol_list = ['MSTR']  # 交易标的列表
+        self.symbol_list = ['NVDA', "BABA", "GOOGL", "TSM", "META", "TEM", "WMT"]  # 交易标的列表
+        #self.symbol_list = ['TSM']  # 交易标的列表
+        #self.symbol_list = ['NVDA']  # 交易标的列表
+        #self.symbol_list = ['META']  # 交易标的列表
+        #self.symbol_list = ['MSTR']  # 交易标的列表
+        #self.symbol_list = ['HIMS']  # 交易标的列表
         self.init_closes = [None] * len(self.symbol_list) # 初始价格
         self.capital_inflows = [0] * len(self.symbol_list)  # 资金流入
         self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
-        #"""
+        self.init_time = [None] * len(self.symbol_list)  # 开始交易时间
 
         """
         self.init_capital = 100000  # 初始资金
@@ -38,29 +42,15 @@ class QuantTradingSystem:
         self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
         """
 
-        """
-        self.init_capital = 100000  # 初始资金
-        self.symbol_list = ['TLT', 'VOO', 'IEI', 'GLD', 'DBC']  # 交易标的列表
-        self.init_closes = [None, None, None, None, None] # 初始价格
-        self.capital_inflows = [0] * len(self.symbol_list)  # 资金流入
-        self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
-        """
-
-        """
-        self.init_capital = 100000  # 初始资金
-        self.symbol_list = ['MSTR', 'NVDA', 'MSFT', 'TSM', 'GOOGL']  # 交易标的列表
-        self.init_closes = [None]* len(self.symbol_list) # 初始价格
-        self.capital_inflows = [0] * len(self.symbol_list)  # 资金流入
-        self.capital_outflows = [0] * len(self.symbol_list)  # 资金流出
-        """
-
-        #self.period='5y'
+        self.period='5y'
         #self.period='4y'
         #self.period='1y'
-        self.period='6mo'
+        #self.period='4mo'
         #self.period='1mo'
         
         self.interval='1d'
+
+        self.backtest_period = 100  # 回测周期(单位: 天)
 
         symbol_num = len(self.symbol_list)
         self.init_positions = [0] * symbol_num  # 初始持仓
@@ -85,7 +75,7 @@ class QuantTradingSystem:
     def run(self):
         # 获取历史数据
         for symbol in self.symbol_list:
-            self.data_engine.prefetch_data(symbol, self.period, self.interval)
+            self.data_engine.prefetch_data(symbol, self.period, self.interval, self.backtest_period)
 
         symbol_num = len(self.symbol_list)
         finish_markers = [False] * len(self.symbol_list)
@@ -108,8 +98,9 @@ class QuantTradingSystem:
                 self.closes[index] = data.loc[data.index[-1], 'close']
                 if self.init_closes[index] is None:
                     self.init_closes[index] = self.closes[index]
+                    self.init_time[index] = data.loc[data.index[-1]].name
                 # 2. 策略执行
-                current_signal = self.strategy_engine.run_parallel(data)
+                current_signal = self.strategy_engine.run_parallel(data, self.positions[index])
                 #signal = self.strategy_engine.run(data)
                 signals.append(current_signal)
             if finish_num == symbol_num:
@@ -132,7 +123,7 @@ class QuantTradingSystem:
 
         # 检查是否所有标的都已完成计算
         if finish_num == symbol_num:
-            earning_dt = pd.DataFrame({'symbol': self.symbol_list, 'init_position':self.init_positions, 'init_close':self.init_closes, 'position':self.positions, 'close':self.closes, 'capital_inflow':self.capital_inflows, 'capital_outflow':self.capital_outflows})
+            earning_dt = pd.DataFrame({'symbol': self.symbol_list, 'init_time':self.init_time, 'init_position':self.init_positions, 'init_close':self.init_closes, 'position':self.positions, 'close':self.closes, 'capital_inflow':self.capital_inflows, 'capital_outflow':self.capital_outflows})
             earning_dt['capital_flow'] = earning_dt['capital_inflow'] - earning_dt['capital_outflow']
             earning_dt['init_value'] = earning_dt['init_position'] * earning_dt['init_close']
             # 期末价值
@@ -141,8 +132,6 @@ class QuantTradingSystem:
             earning_dt['stock_returns'] = earning_dt['close_value'] - earning_dt['init_value'] - earning_dt['capital_flow']
             # 股票涨幅
             earning_dt['stock_rise_rate(%)'] = 100*(earning_dt['close'] - earning_dt['init_close'])/earning_dt['init_close']
-            # 简单回报率
-            earning_dt['stock_returns_rate(%)'] = 100 * earning_dt['stock_returns'] / (earning_dt['init_value'] + earning_dt['capital_inflow'])
             print(earning_dt)
             # 总收益
             stock_mean_rise = earning_dt['stock_rise_rate(%)'].mean()

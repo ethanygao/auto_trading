@@ -13,7 +13,7 @@ class DataEngine:
         self.simulate_generator = {}
         self.simulate_data = {}
 
-    def prefetch_data(self, symbol, period, interval, source='simulate'):
+    def prefetch_data(self, symbol, period, interval, backtest_period, source='simulate'):
         if source == 'simulate':
             cache_path = 'cache'
 
@@ -47,7 +47,7 @@ class DataEngine:
                         print(f'fetch data for {symbol} from yfinance')
             # 创建模拟数据生成器
             if self.simulate_generator.get(symbol) is None:
-                self.simulate_generator[symbol] = self._simulate_generator(self.simulate_data[symbol])
+                self.simulate_generator[symbol] = self._simulate_generator(self.simulate_data[symbol], backtest_period)
 
     def fetch_data(self, symbol, period, interval, source='simulate'):
         data = None
@@ -80,11 +80,11 @@ class DataEngine:
         except StopIteration:
             return None
 
-    def _simulate_generator(self, data):
+    def _simulate_generator(self, data, backtest_period):
         data_len = len(data)
-        for i in range(data_len - 10):
+        for i in range(backtest_period):
             # 返回部分数据的拷贝
-            yield data.iloc[0:i + 10].copy()
+            yield data.iloc[i : i + data_len - backtest_period].copy()
  
 
     def _fetch_yfinance(self, symbol, period, interval):
@@ -153,6 +153,7 @@ class DataEngine:
             data = self._calculate_ma(data, period)
         data['boll_mid'] = data[ma_name]
         data['std'] = data['close'].rolling(window=period, min_periods=1).std()
+        data['std_ema5'] = data['std'].ewm(span=5, adjust=False).mean()
         data['boll_upper'] = data[ma_name] + std_num * data['std']
         data['boll_lower'] = data[ma_name] - std_num * data['std']
         return data

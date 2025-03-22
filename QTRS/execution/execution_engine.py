@@ -23,10 +23,12 @@ class ExecutionEngine:
             side = order['side']
             price = order['price']
             qty = order['qty']
+            strategy = order['strategies']
+            reason = strategy[0]['reason']
             if  (side > 0) & (qty > 0):
-                print(f'[Action: order to buy]\t{time} symbol={symbol} qty={qty}, price={price}')
+                print(f'[Action: order to buy]\t{time} symbol={symbol} qty={qty}, price={price}, reson={reason}')
             elif (side < 0) & (qty > 0) :
-                print(f'[Action: order to sell]\t{time} symbol={symbol} qty={qty}, price={price}')
+                print(f'[Action: order to sell]\t{time} symbol={symbol} qty={qty}, price={price}, reson={reason}')
         return signals
     
 
