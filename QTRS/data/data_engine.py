@@ -153,7 +153,6 @@ class DataEngine:
             data = self._calculate_ma(data, period)
         data['boll_mid'] = data[ma_name]
         data['std'] = data['close'].rolling(window=period, min_periods=1).std()
-        data['std_ema5'] = data['std'].ewm(span=5, adjust=False).mean()
         data['boll_upper'] = data[ma_name] + std_num * data['std']
         data['boll_lower'] = data[ma_name] - std_num * data['std']
         return data

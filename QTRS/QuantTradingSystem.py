@@ -24,7 +24,7 @@ class QuantTradingSystem:
         
         #"""
         self.symbol_list = ['NVDA', "BABA", "GOOGL", "HIMS", "TSM", "META", "TEM", "WMT", "NIU", "LLY", "AMZN", "MSFT", "PDD", "TSLA", "JD", "ARM"]  # 交易标的列表
-        #self.symbol_list = ['TSM']  # 交易标的列表
+        #self.symbol_list = ['HIMS']  # 交易标的列表
         #self.symbol_list = ['NVDA']  # 交易标的列表
         #self.symbol_list = ['META']  # 交易标的列表
         #self.symbol_list = ['MSTR']  # 交易标的列表
@@ -51,7 +51,7 @@ class QuantTradingSystem:
         
         self.interval='1d'
 
-        self.backtest_period = 80  # 回测周期(单位: 天)
+        self.backtest_period = 100  # 回测周期(单位: 天)
 
         symbol_num = len(self.symbol_list)
         self.init_positions = [0] * symbol_num  # 初始持仓
@@ -133,7 +133,7 @@ class QuantTradingSystem:
             earning_dt['stock_returns'] = earning_dt['close_value'] - earning_dt['init_value'] - earning_dt['capital_flow']
             # 股票涨幅
             earning_dt['stock_rise_rate(%)'] = 100*(earning_dt['close'] - earning_dt['init_close'])/earning_dt['init_close']
-            earning_dt['earn_rate(%)'] = 100*earning_dt['stock_returns'] / (earning_dt['init_value'] + earning_dt['init_capital'])
+            earning_dt['earning_rate(%)'] = 100*earning_dt['stock_returns'] / (earning_dt['init_value'] + earning_dt['init_capital'])
             print(earning_dt)
             # 总收益
             stock_mean_rise = earning_dt['stock_rise_rate(%)'].mean()
