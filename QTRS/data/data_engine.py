@@ -84,7 +84,7 @@ class DataEngine:
         data_len = len(data)
         for i in range(backtest_period):
             # 返回部分数据的拷贝
-            yield data.iloc[i : i + data_len - backtest_period].copy()
+            yield data.iloc[0 : i + data_len - backtest_period].copy()
  
 
     def _fetch_yfinance(self, symbol, period, interval):

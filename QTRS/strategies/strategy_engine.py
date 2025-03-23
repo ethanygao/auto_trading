@@ -14,10 +14,12 @@ class StrategyEngine:
             #'mean_regression': {'func':self._mean_regression, 'weight': 1, 'params': {"buy_window":5, "buy_threshold":0.03, "sell_window":10, "sell_threshold":0.05}},
             #'mean_regression': {'func':self._mean_regression, 'weight': 1, 'params': {"buy_window":5, "buy_threshold":0.02, "sell_window":10, "sell_threshold":0.02}},
 
+            # 移动均值回归买 + MACD低背离买 + MACD顶背离卖 + MACD下降卖: 适合均线附近波动的股票
+            'mean_regression_macd':{'func':self._mean_regression_macd, 'weight':1, 'params':{}},
+
             #'move_mean_regression':{'func':self._move_mean_regression, 'weight':1, 'params':{"buy_window":5, "buy_threshold":0.03, "sell_window":10, "sell_threshold":0.05, "long_position_var":1}},
             #'macd':{'func':self._macd, 'weight':1, 'params':{}},
             #'macd_boll':{'func':self._macd_boll, 'weight':1, 'params':{}},
-            'test':{'func':self._test, 'weight':1, 'params':{}},
             #'boll_regression':{'func':self._boll_regression, 'weight':1, 'params':{}},
             #'combo_macd_boll':{'func':self._combo_macd_boll, 'weight':1, 'params':{}},
 
@@ -55,36 +57,17 @@ class StrategyEngine:
         else:
             return self._macd_boll(name, data, params)
 
-    ################ MACD Begin ################
-    def _macd(self, name:str, data:pd.DataFrame, position, params):
+    ################ mean_regression_macd Begin ################
+    def _mean_regression_macd(self, name:str, data:pd.DataFrame, position, params):
         current_data = data.iloc[-1]
-        last_data = data.iloc[-2]
-        macd = current_data['macd']
-        last_macd = last_data['macd']
-        if last_macd < 0 and macd > 0:
-            strategy_result = {'strategy':name, 'side':1}
-            return strategy_result
-        elif last_macd > 0 and macd < 0:
-            strategy_result = {'strategy':name, 'side':-1}
-            return strategy_result
-        return {'strategy':name, 'side':0}
-    ################ MACD End ################
-
-    ################ Test Begin ################
-    def _test(self, name:str, data:pd.DataFrame, position, params):
-        current_data = data.iloc[-1]
-        last_data = data.iloc[-2]
         close = current_data['close']
         boll_mid = current_data['boll_mid']
         std = current_data['std']
         std_coff = 1.6
         #均值回归策略
-        """if close <= (boll_mid - std_coff * std):
+        if close <= (boll_mid - std_coff * std):
             strategy_result = {'strategy':name, 'reason':f'触及{std_coff}倍方差BOLL下轨', 'side':1}
             return strategy_result
-        elif close >= (boll_mid + std_coff * std):
-            strategy_result = {'strategy':name, 'reason':f'触及{std_coff}倍方差BOLL上轨', 'side':-1}
-            return strategy_result"""
         
         #MACD策略
         # 优先使用顶背离
@@ -109,19 +92,35 @@ class StrategyEngine:
             return strategy_result
         
         # 金叉/死叉窗口
-        window_coff = 1
+        window_coff = 2
         golden_cross = (data['macd'].iloc[-window_coff-1:-1].to_numpy() > 0).sum() < (data['macd'].iloc[-window_coff:].to_numpy() > 0).sum()
         dead_cross = (data['macd'].iloc[-window_coff-1:-1].to_numpy() < 0).sum() < (data['macd'].iloc[-window_coff:].to_numpy() < 0).sum()
-        if golden_cross:
-            # 金叉买入
-            strategy_result = {'strategy':name, 'reason':'金叉', 'side':1}
+        if (data['macd'].iloc[-1] > 0) and all(data['macd'].iloc[-window_coff - 1:-1].to_numpy() > data['macd'].iloc[-window_coff:].to_numpy()):
+            # macd为正,柱子下降卖出
+            strategy_result = {'strategy':name, 'reason':'MACD为正, 柱子下降', 'side':-1}
             return strategy_result
-        elif dead_cross:
+        if dead_cross:
             # 死叉卖出
             strategy_result = {'strategy':name, 'reason':'死叉', 'side':-1}
             return strategy_result
+        
         return {'strategy':name, 'reason':'', 'side':0}
-    ################ Test End ################
+    ################ mean_regression_macd End ################
+
+    ################ MACD Begin ################
+    def _macd(self, name:str, data:pd.DataFrame, position, params):
+        current_data = data.iloc[-1]
+        last_data = data.iloc[-2]
+        macd = current_data['macd']
+        last_macd = last_data['macd']
+        if last_macd < 0 and macd > 0:
+            strategy_result = {'strategy':name, 'side':1}
+            return strategy_result
+        elif last_macd > 0 and macd < 0:
+            strategy_result = {'strategy':name, 'side':-1}
+            return strategy_result
+        return {'strategy':name, 'side':0}
+    ################ MACD End ################
 
     ################ MACD_BOLL Begin ################
     def _macd_boll(self, name:str, data:pd.DataFrame, position, params):

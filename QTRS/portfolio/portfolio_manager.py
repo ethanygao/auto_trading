@@ -1,8 +1,8 @@
 ########## 资金管理模块 ##########
 class PortfolioManager:
-    def __init__(self, symbol_list, capital, capital_inflows, capital_outflows, positions, lot_size_list, symbol_earnings):
+    def __init__(self, symbol_list, capitals, capital_inflows, capital_outflows, positions, lot_size_list, symbol_earnings):
         self.symbol_list = symbol_list
-        self.capital = capital # 资金列表
+        self.capitals = capitals # 资金列表
         self.capital_inflows = capital_inflows # 资金流入列表
         self.capital_outflows = capital_outflows # 资金流出列表
         self.positions = positions # 持仓列表
@@ -29,11 +29,11 @@ class PortfolioManager:
             price = cur_last_signal['price']
             if side > 0:
                 # 买入信号
-                if self.capital >= price * lot_size:
+                if self.capitals[index] >= price * lot_size:
                     # 买
-                    qty = int(self.capital/price/lot_size) * lot_size
+                    qty = int(self.capitals[index]/price/lot_size) * lot_size
                     cur_signal.loc[cur_signal.index[-1], 'qty'] =  qty
-                    self.capital -= price * qty
+                    self.capitals[index] -= price * qty
                     self.positions[index] += qty
                     # 流入资金
                     self.capital_inflows[index] += price * qty
@@ -42,11 +42,11 @@ class PortfolioManager:
                     # 卖出信号
                     qty = cur_position
                     cur_signal.loc[cur_signal.index[-1], 'qty'] = qty
-                    self.capital += price * qty
+                    self.capitals[index] += price * qty
                     self.positions[index] -= qty
                     # 流出资金
                     self.capital_outflows[index] += price * qty
-        return (self.positions, self.capital, self.capital_inflows, self.capital_outflows)
+        return (self.positions, self.capitals, self.capital_inflows, self.capital_outflows)
     
     def update_capital(self):
         pass
