@@ -17,7 +17,7 @@ class StrategyEngine:
             # 移动均值回归买 + MACD低背离买 + MACD顶背离卖 + MACD下降卖: 适合均线附近波动的股票
             #'mean_regression_macd':{'func':self._mean_regression_macd, 'weight':1, 'params':{}},
             # MACD低背离买 + MACD金叉并BOLL扩大买 + MACD顶背离卖 + MACD死叉并BOLL缩小卖: 适合上涨周期的股票:
-            'macd_boll':{'func':self._macd_boll1, 'weight':1, 'params':{}},
+            'macd_boll':{'func':self._macd_boll, 'weight':1, 'params':{}},
 
             #'move_mean_regression':{'func':self._move_mean_regression, 'weight':1, 'params':{"buy_window":5, "buy_threshold":0.03, "sell_window":10, "sell_threshold":0.05, "long_position_var":1}},
             #'macd':{'func':self._macd, 'weight':1, 'params':{}},
@@ -120,19 +120,13 @@ class StrategyEngine:
         last_macd = last_data['macd']
         last_ma5 = last_data['ma5']
         last_macd_diff = last_data['macd_dea']
-        
-        std_coff = 1.6
-        #均值回归策略买入
-        #if close <= (data['boll_mid'].iloc[-1] - std_coff * data['std'].iloc[-1]):
-        #    strategy_result = {'strategy':name, 'reason':f'触及{std_coff}倍方差BOLL下轨', 'side':1}
-        #    return strategy_result
 
         #MACD顶背离和底背离策略
         # 优先使用顶背离
         top_divergence_window = 100
-        # 顶背离三个条件(MACD > 0, 股价新高, MACD未新高)
-        top_divergence = data['macd'].iloc[-1] > 0
-        top_divergence &=  (data['high'].iloc[-top_divergence_window-1:-1].to_numpy().max() < data['close'].iloc[-1])
+        # 顶背离两个条件(股价新高, MACD未新高)
+        #top_divergence = data['macd'].iloc[-1] > 0
+        top_divergence =  (data['high'].iloc[-top_divergence_window-1:-1].to_numpy().max() < data['close'].iloc[-1])
         top_divergence &=  (data['macd'].iloc[-top_divergence_window-1:-1].to_numpy().max() > data['macd'].iloc[-1])
         if top_divergence:
             # 顶背离卖出
@@ -140,15 +134,22 @@ class StrategyEngine:
             return strategy_result
         # 底背离
         bottom_divergence_window = 100
-        # 底背离三个条件(MACD < 0, 股价新低, MACD未新低)
-        bottom_divergence = data['macd'].iloc[-1] < 0
-        bottom_divergence &=  (data['close'].iloc[-bottom_divergence_window-1:-1].to_numpy().min() > data['close'].iloc[-1])
+        # 底背离两个条件(股价新低, MACD未新低)
+        #bottom_divergence = data['macd'].iloc[-1] < 0
+        bottom_divergence =  (data['close'].iloc[-bottom_divergence_window-1:-1].to_numpy().min() > data['close'].iloc[-1])
         bottom_divergence &=  (data['macd'].iloc[-bottom_divergence_window-1:-1].to_numpy().min() < data['macd'].iloc[-1])
         if bottom_divergence:
             # 底背离买入
             strategy_result = {'strategy':name, 'reason':f'{bottom_divergence_window}天底背离', 'side':1}
             return strategy_result
         
+        # 回撤卖出
+        """pullback_window = 10
+        pullback_threshold = 0.2
+        if (data['close'].iloc[-pullback_window:].to_numpy().max() - data['close'].iloc[-1]) / data['close'].iloc[-1] >= pullback_threshold:
+            strategy_result = {'strategy':name, 'reason':f'{pullback_window}天回撤{100*pullback_threshold:.2f}', 'side':-1}
+            return strategy_result"""
+
         # MACD金叉买入和死叉卖出策略
         if (macd > 0 and last_macd < 0):
             #MACD金叉

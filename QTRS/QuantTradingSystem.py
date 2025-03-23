@@ -23,7 +23,8 @@ class QuantTradingSystem:
     def __init__(self):
         
         #"""
-        self.symbol_list = ['NVDA', "BABA", "GOOGL", "HIMS", "TSM", "META", "TEM", "WMT", "NIU", "LLY", "AMZN", "MSFT", "PDD", "TSLA", "JD", "ARM"]  # 交易标的列表
+        self.symbol_list = ["NVDA", "BABA", "GOOGL", "HIMS", "TSM", "META", "TEM", "WMT", "NIU", "LLY", "AMZN", "MSFT", "PDD", "TSLA", "JD", "ARM"]  # 交易标的列表
+        #self.symbol_list = ["NVDA", "BABA", "GOOGL", "TSM", "META", "WMT", "LLY", "AMZN", "MSFT", "PDD", "TSLA", "JD", "ARM"]  # 交易标的列表
         #self.symbol_list = ['HIMS']  # 交易标的列表
         #self.symbol_list = ['NVDA']  # 交易标的列表
         #self.symbol_list = ['META']  # 交易标的列表
@@ -51,7 +52,7 @@ class QuantTradingSystem:
         
         self.interval='1d'
 
-        self.backtest_period = 100  # 回测周期(单位: 天)
+        self.backtest_period = 57  # 回测周期(单位: 天)
 
         symbol_num = len(self.symbol_list)
         self.init_positions = [0] * symbol_num  # 初始持仓
